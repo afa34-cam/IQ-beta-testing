@@ -6,12 +6,12 @@
 // The Web app URL of the beta-testing Apps Script (see README.md).
 // While it still says PASTE…, the board runs in demo mode: everything is
 // saved only in that browser.
-const ENDPOINT = 'PASTE_YOUR_WEB_APP_URL_HERE';
+const ENDPOINT = 'https://script.google.com/macros/s/AKfycbw_qYWOEeLvOh9THsk9f7ZIowlk2SvRBKpojW53UXq4yekq4zJh6SAY8uA2g5Jqje1sLw/exec';
 
 // Where the game lives. The board reads the version number from it to fill
 // in the "Game version" box. If you change this, also change the
 // connect-src line at the top of index.html.
-const GAME_URL = 'https://script.google.com/macros/s/AKfycbw_qYWOEeLvOh9THsk9f7ZIowlk2SvRBKpojW53UXq4yekq4zJh6SAY8uA2g5Jqje1sLw/exec';
+const GAME_URL = 'https://afa34-cam.github.io/immune-quest/';
 
 
 // ── Games and pages testers can report on ──────────────────────────
