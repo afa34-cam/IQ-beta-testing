@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<!-- Security: the page may only run its own script files, and only talk to
+     the Google Sheet script and the game (to read its version number). -->
+<meta http-equiv="Content-Security-Policy" content="
+  default-src 'none';
+  script-src 'self';
+  style-src 'self' https://fonts.googleapis.com;
+  font-src https://fonts.gstatic.com;
+  img-src 'self' data:;
+  connect-src https://script.google.com https://script.googleusercontent.com https://afa34-cam.github.io;
+  base-uri 'none';
+  form-action 'none'">
+<title>Immune Quest — Bug Hunter HQ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Nunito:wght@400;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="logo">IMMUNE QUEST<small>BUG HUNTER HQ</small></div>
+    <div class="who" id="who" hidden>
+      <span>Agent <b id="whoName"></b></span>
+      <button class="btn ghost small" id="logout" type="button">Log out</button>
+    </div>
+  </header>
+
+  <div class="demo" id="demoBanner" hidden>
+    Demo mode: the board isn't connected to its Google Sheet yet, so entries are only saved in this browser.
+    Tester codes: <b>DEMO-1</b>, <b>DEMO-2</b> · HQ code: <b>DEMO-HQ</b>.
+  </div>
+
+  <!-- ════════ Login ════════ -->
+  <section id="loginView" hidden>
+    <div class="panel login">
+      <h2>Agent check-in</h2>
+      <p>Type the tester code from your volunteer pack.</p>
+      <form id="loginForm">
+        <input id="codeInput" maxlength="40" placeholder="e.g. AGENT-7KQ3XM" aria-label="Tester code"
+               autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button class="btn solid" type="submit">Enter HQ ▶</button>
+      </form>
+      <div id="loginMsg"></div>
+    </div>
+  </section>
+
+  <!-- ════════ After logging in ════════ -->
+  <section id="mainView" hidden>
+
+    <!-- Each tab has a long name, and a short one for phones -->
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" type="button" data-tab="quests" aria-controls="tab-quests">
+        <span class="long">Test quests</span><span class="short">Quests</span>
+      </button>
+      <button class="tab" role="tab" type="button" data-tab="board" aria-controls="tab-board">
+        <span class="long">The board</span><span class="short">Board</span>
+        <span class="tabcount" id="boardCount" title="Open reports" hidden></span>
+      </button>
+      <button class="tab" role="tab" type="button" data-tab="report" aria-controls="tab-report">
+        Report<span class="long"> something</span>
+      </button>
+      <button class="tab hq" role="tab" type="button" data-tab="hq" aria-controls="tab-hq" id="hqTab" hidden>
+        HQ <span class="badge" id="pendingBadge" hidden></span>
+      </button>
+    </div>
+
+    <!-- ──── Tab: Test quests ──── -->
+    <div id="tab-quests" role="tabpanel">
+      <div class="playbtns">
+        <a class="btn solid" id="gameLink" target="_blank" rel="noopener noreferrer">Play Immune Quest</a>
+        <a class="btn" id="stealthLink" target="_blank" rel="noopener noreferrer">Play Stealth Mission</a>
+        <span class="muted small">The Stealth button skips unlocking it. Use a tablet or laptop.</span>
+      </div>
+
+      <details class="panel help" id="help">
+        <summary>How it works</summary>
+        <div class="steps">
+          <div class="step">
+            <b>1. Play</b><br>
+            Play the game as you would for fun, and do (some of) the test quests below. Tick them off as you go.
+          </div>
+          <div class="step">
+            <b>2. Spotted something?</b><br>
+            Something broken or confusing, a good idea, or something you loved?
+            <div><button class="btn solid small" type="button" data-go="report">Report something</button></div>
+            <span class="small">Everyone's reports are on <a href="#" data-go="board">the board</a>.
+              If yours is already there, give it a 👍 instead of writing it again. The more 👍, the sooner we look at it.</span>
+          </div>
+          <div class="step">
+            <b>3. Retest</b><br>
+            When a report says <b>Fixed: please retest</b>, try it again and tell us if it really works.
+          </div>
+        </div>
+      </details>
+
+      <div class="panel">
+        <h2>Your test quests</h2>
+        <p>Work through these, in any order. Tick each one off when you've tried it, and report anything odd you notice on the way.
+          Your ticks are saved on this device only.</p>
+        <div class="progress"><div id="progressBar"></div></div>
+        <div class="small muted" id="progressText"></div>
+        <div id="questAreas"></div>
+      </div>
+    </div>
+
+    <!-- ──── Tab: The board ──── -->
+    <div id="tab-board" role="tabpanel" hidden>
+      <div class="toolbar">
+        <input type="search" id="search" placeholder="Search the board…" aria-label="Search the board">
+        <select id="fArea" aria-label="Game or page">
+          <option value="">All games</option>
+        </select>
+        <select id="fStatus" aria-label="Status">
+          <option value="">All reports</option>
+          <option value="open">Still open</option>
+          <option value="fixed">Fixed: please retest</option>
+          <option value="mine">Mine</option>
+        </select>
+        <select id="fSort" aria-label="Sort">
+          <option value="new">Newest first</option>
+          <option value="votes">Most 👍</option>
+          <option value="severity">Most serious first</option>
+        </select>
+      </div>
+
+      <div id="entries"></div>
+
+      <details class="boardinfo">
+        <summary>What do the labels mean?</summary>
+        <dl id="legend"></dl>
+      </details>
+      <p class="rules">Never write your name, school, email or anything about you or others. · Be kind. · Try to break it: you can't damage anything!</p>
+    </div>
+
+    <!-- ──── Tab: Report something ──── -->
+    <div id="tab-report" role="tabpanel" hidden>
+      <form class="panel form-grid" id="reportForm" novalidate>
+        <h2>Report something</h2>
+        <p class="form-intro">
+          A great bug report says what you did → what happened → what you expected.<br>
+          <span class="muted small">e.g. "In Stealth, I tapped End Turn and nothing happened. I expected the immune system to take its turn."</span>
+        </p>
+
+        <div class="field">
+          <span class="lbl">What is it?</span>
+          <div class="choices" id="typeChoices"></div>
+          <div class="choice-sub" id="typeSub"></div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="rArea">Where?</label>
+          <select id="rArea"></select>
+          <input type="text" id="rAreaOther" maxlength="60" placeholder="Where was it? e.g. the share menu"
+                 aria-label="Where was it?" autocomplete="off" hidden>
+        </div>
+
+        <div class="field" id="severityField">
+          <span class="lbl">How bad is it?</span>
+          <div class="choices" id="sevChoices"></div>
+          <div class="choice-sub" id="sevSub"></div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="rTitle">Sum it up in one line <span class="hint">(this is what others see first)</span></label>
+          <input type="text" id="rTitle" maxlength="120" placeholder="e.g. End Turn button does nothing on iPad" autocomplete="off">
+        </div>
+
+        <div class="similar" id="similar" hidden>
+          <h4>Is it one of these? If so, just give it a 👍.</h4>
+          <div id="similarList"></div>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="rDetails">Tell us more <span class="hint" id="detailsHint"></span></label>
+          <textarea id="rDetails" maxlength="2000"></textarea>
+        </div>
+
+        <div class="field" id="fixField">
+          <label class="lbl" for="rFix">Any idea how we could fix it? <span class="hint">(optional)</span></label>
+          <textarea id="rFix" class="short" maxlength="1000"></textarea>
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="rDevice">Device <span class="hint">(we guessed it: fix it if it's wrong)</span></label>
+          <input type="text" id="rDevice" maxlength="80" autocomplete="off">
+        </div>
+
+        <div class="field">
+          <label class="lbl" for="rVersion">Game version <span class="hint">(Menu → About, at the bottom)</span></label>
+          <input type="text" id="rVersion" maxlength="12" placeholder="e.g. 1.09" autocomplete="off">
+        </div>
+
+        <p class="rules">Please don't write your name, school, email or anything else about you. Be kind: everyone here is helping.
+          Your report shows up on the board once it's been checked.</p>
+
+        <div><button class="btn solid" type="submit" id="submitBtn">Send report ▶</button></div>
+        <div id="reportMsg"></div>
+      </form>
+    </div>
+
+    <!-- ──── Tab: HQ (only for the HQ code) ──── -->
+    <div id="tab-hq" role="tabpanel" hidden>
+      <div class="panel">
+        <h2>Waiting for you</h2>
+        <p class="small muted">New reports only show on the board once you approve them. Tidy the text first if needed (e.g. remove anything personal).</p>
+        <div id="pendingList"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Testers</h2>
+        <p class="small muted">Give each tester their code. Nicknames show on the board; notes are only for you. Switch a tester off to lock them out.</p>
+        <div id="testerList"></div>
+        <form class="addtester" id="addTesterForm">
+          <input id="newNick" maxlength="30" placeholder="Nickname, e.g. T-cell" aria-label="Nickname">
+          <input id="newNotes" maxlength="200" placeholder="Notes (only you see these)" aria-label="Notes">
+          <button class="btn" type="submit">+ Add tester</button>
+        </form>
+        <div id="testerMsg"></div>
+      </div>
+    </div>
+
+  </section>
+</div>
+
+<!-- settings.js is the file to edit: Sheet link, games, quests, labels. -->
+<script src="settings.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
